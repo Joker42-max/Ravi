@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Ravi Predictor</title>
+<style>
+  :root{
+    --danger:#ff3b3b;
+    --card-bg: rgba(10,0,0,.86);
+    --muted:#c7c7c7;
+  }
+  html,body{height:100%; background:#000; margin:0; font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans", Arial, sans-serif; color:#fff;}
+  body::before{
+    content:"";
+    position:fixed; inset:0;
+    background:
+      radial-gradient(1200px 600px at 50% -20%, rgba(255,0,0,.14), transparent 70%),
+      radial-gradient(1000px 500px at 120% 120%, rgba(255,0,0,.10), transparent 60%),
+      /* subtle embedded patterned image (data URI can be replaced if you want) */
+      url("data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAQAAAAEACAIAAADTED8xAAAACXBIWXMAAAsTAAALEwEAmpwYAAAEfUlEQVR4nO3dQY6kMBQEQeP+/6bba0dD0SYRSnaxr7dHNbABW03NXXsBQgAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAPgD3RALHzwrV31nByRt6+Pkq75bl8Buqfi+1fmFBZc1v7iU+L7V+YUBVnNbu5UPigOie9WTqv5g0Te06tPUD1GsvZWD/tE/N6Y1tycmI6i15Po5xVK/p5YOPJsgZYz1uk+dKstv6hVylh+sGksy5gUGXM9bpPnSrLb+oZ03KQVZzW7ulDyernyi9Z+6eR/A3pyX6/YJtW3vTwBSXNX7qMonitorRuq/JQN7nhiOOu+4j4bwFVbzW+8j4rwFVac17vI+LcBVXs1vvI+BcBVXs1vvI+LsBVVzW+/I+McBVXs1vvI+NcBVXMVvvI+McBVXska6MpTc6v6YBVRzW7ukPdgJZc1u7+Q8p6uBKXNe7kPKerrgSlzXu5DyHq+uBKXNe7kPIer64Epc17uQ8g6vbgSlzXu5DyFq+uBKXNe7kPIer64Epc17uQ8g6vbgSlzXu5DyFq+uBKXNe7kPIer64Epc17uQ8h6/0JAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAwPri/3IHViHrWl5+ZgAAAABJRU5ErkJggg==");
+    background-position:center;
+    background-size:cover;
+    filter: brightness(.45) contrast(1.15) saturate(1.05);
+    z-index:0;
+  }
+
+  .wrap{ position:relative; z-index:1; min-height:100vh; display:grid; place-items:center; padding:24px;}
+  .card{
+    width:min(92vw, 420px);
+    background: var(--card-bg);
+    border:1.5px solid rgba(255,0,0,.35);
+    border-radius:18px;
+    padding:22px;
+    box-shadow: 0 10px 28px rgba(255,0,0,.24), inset 0 0 0 1px rgba(255,255,255,.06);
+    backdrop-filter: blur(6px);
+  }
+  h1{
+    margin:0 0 14px;
+    font-size:1.6rem;
+    color:var(--danger);
+    text-shadow: 0 0 12px rgba(255,0,0,.65);
+    letter-spacing:.4px;
+  }
+  .muted{ color:var(--muted); font-size:.95rem; }
+  .field{ margin-top:12px; }
+  input{
+    width:100%; padding:12px 14px; border-radius:12px; border:1px solid rgba(255,255,255,.12);
+    background:#121212; color:#fff; font-size:1rem; outline:none;
+  }
+  input::placeholder{ color:#8b8b8b; }
+  .btn{
+    margin-top:14px; width:100%; padding:12px 16px; border:none; border-radius:12px; cursor:pointer;
+    background: linear-gradient(135deg, #ff3b3b, #b10000); color:#fff; font-weight:800; letter-spacing:.3px;
+    box-shadow: 0 6px 18px rgba(255,0,0,.35);
+  }
+  .btn:active{ transform: translateY(1px); }
+  .timer{ margin-top:12px; color:#ffcaca; font-weight:700; }
+  .result{ margin-top:10px; font-size:1.25rem; font-weight:800; text-shadow:0 0 8px #f00; }
+  .live{ margin-top:14px; color:#ffe266; font-size:.95rem; }
+  .hidden{ display:none; }
+</style>
+</head>
+<body>
+  <div class="wrap">
+    <!-- Login Card -->
+    <section id="loginCard" class="card">
+      <h1>Ravi Predictor</h1>
+      <div class="muted">लॉगिन करें</div>
+      <div class="field">
+        <input id="password" type="password" placeholder="पासवर्ड" autocomplete="off" />
+      </div>
+      <button class="btn" id="loginBtn">Login</button>
+      <div id="loginMsg" class="muted" style="color:#ff9a9a; min-height:1.2rem; margin-top:8px;"></div>
+    </section>
+
+    <!-- Predictor Card (hidden till login) -->
+    <section id="predictorCard" class="card hidden">
+      <h1>💀 Ravi Predictor</h1>
+      <div class="muted">Period Number (आख़िरी 4 अंक)</div>
+      <div class="field">
+        <input id="periodNumber" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" placeholder="उदा: 1234" />
+      </div>
+      <button class="btn" id="predictBtn">Predict</button>
+      <div id="timer" class="timer"></div>
+      <div id="result" class="result">रिज़ल्ट के लिए नंबर डालें</div>
+      <div id="liveResult" class="live">91 Club Live Result: (Placeholder)</div>
+    </section>
+  </div>
+
+  <!-- click sound -->
+  <audio id="popSound">
+    <source src="https://www.soundjay.com/buttons/button-16.mp3" type="audio/mpeg">
+  </audio>
+
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+  // Password is "Been" (case-sensitive). Stored here as base64 to keep parity with earlier approach.
+  const PASSWORD_HASH = btoa("Been"); // ==> 'QmVlbg==' but kept dynamic for clarity
+
+  const loginCard = document.getElementById('loginCard');
+  const predictorCard = document.getElementById('predictorCard');
+
+  const passwordInput = document.getElementById('password');
+  const loginBtn = document.getElementById('loginBtn');
+  const loginMsg = document.getElementById('loginMsg');
+
+  const periodInput = document.getElementById('periodNumber');
+  const predictBtn = document.getElementById('predictBtn');
+  const resultEl = document.getElementById('result');
+  const timerEl  = document.getElementById('timer');
+  const popSound = document.getElementById('popSound');
+  const liveResult = document.getElementById('liveResult');
+
+  // Login function
+  function doLogin(){
+    const val = (passwordInput.value || "").trim();
+    if(btoa(val) === PASSWORD_HASH){
+      loginMsg.textContent = "";
+      loginCard.classList.add('hidden');
+      predictorCard.classList.remove('hidden');
+      try{ localStorage.setItem('ravi_logged_in','1'); }catch(_){}
+      periodInput.focus();
+    } else {
+      loginMsg.textContent = "गलत पासवर्ड!";
+    }
+  }
+
+  loginBtn.addEventListener('click', doLogin);
+  passwordInput.addEventListener('keyup', (e) => { if(e.key === 'Enter') doLogin(); });
+
+  // If already logged in in localStorage
+  try{
+    if(localStorage.getItem('ravi_logged_in') === '1'){
+      loginCard.classList.add('hidden');
+      predictorCard.classList.remove('hidden');
+    }
+  }catch(_){}
+
+  // Restrict period input to digits and max 4
+  periodInput.addEventListener('input', () => {
+    periodInput.value = periodInput.value.replace(/\D/g,'').slice(0,4);
+  });
+
+  // Allow pressing Enter in period input to predict
+  periodInput.addEventListener('keyup', (e) => { if(e.key === 'Enter') startPrediction(); });
+
+  let countdown;
+
+  function startPrediction(){
+    const val = (periodInput.value || "").trim();
+    if(val.length !== 4){
+      alert("कृपया बिल्कुल 4 अंक दर्ज करें!");
+      periodInput.focus();
+      return;
+    }
+
+    // Random BIG / SMALL (as originally requested)
+    const outcomes = ["BIG","SMALL"];
+    const randomResult = outcomes[Math.floor(Math.random()*outcomes.length)];
+    resultEl.textContent = `🎯 Result: ${randomResult}`;
+
+    // play sound (if allowed by browser)
+    try { popSound.currentTime = 0; popSound.play(); } catch(_){}
+
+    // lock UI and start 20-second reset
+    predictBtn.disabled = true;
+    periodInput.disabled = true;
+    let t = 20; // <-- RESET TIME set to 20 seconds
+    timerEl.textContent = `⏳ ${t} सेकंड बाद रीसेट`;
+    clearInterval(countdown);
+    countdown = setInterval(() => {
+      t--;
+      timerEl.textContent = `⏳ ${t} सेकंड बाद रीसेट`;
+      if(t <= 0){
+        clearInterval(countdown);
+        // Reset UI state
+        resultEl.textContent = "रिज़ल्ट के लिए नंबर डालें";
+        timerEl.textContent = "";
+        periodInput.value = "";
+        predictBtn.disabled = false;
+        periodInput.disabled = false;
+        periodInput.focus();
+      }
+    }, 1000);
+  }
+
+  predictBtn.addEventListener('click', startPrediction);
+
+  // Dummy live result rotation (visual only)
+  function tickLive(){
+    const pool = ["BIG","SMALL","WAITING…"];
+    liveResult.textContent = "91 Club Live Result: " + pool[Math.floor(Math.random()*pool.length)];
+  }
+  setInterval(tickLive, 5000);
+  tickLive();
+
+});
+</script>
+</body>
+</html>
